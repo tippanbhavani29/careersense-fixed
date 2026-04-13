@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.db
+*.sqlite
+ml_model/rf_model.joblib
+ml_model/model_meta.json
+.DS_Store

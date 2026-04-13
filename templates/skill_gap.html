@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Skill Gap Analysis — CareerSense AI{% endblock %}
+
+{% block head %}
+<style>
+.gap-layout{ display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+.readiness-ring{
+  width: 140px; height: 140px; position: relative; margin: 0 auto 20px;
+}
+.readiness-ring svg{ transform: rotate(-90deg); }
+.readiness-text{
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.readiness-pct{ font-family: var(--font-head); font-size: 1.8rem; font-weight: 800; }
+.readiness-lbl{ font-size: .72rem; color: var(--muted); }
+.skill-row{
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 8px; margin-bottom: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+}
+.skill-row-name{ flex: 1; font-size: .88rem; font-weight: 500; }
+.skill-status-dot{ width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.domain-selector{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.domain-pill{
+  padding: 6px 16px; border-radius: 20px; font-size: .82rem; font-weight: 500;
+  cursor: pointer; text-decoration: none;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  transition: all .15s;
+}
+.domain-pill:hover{ border-color: var(--accent); color: var(--accent); }
+.domain-pill.active{ background: rgba(59,130,246,.15); color: #60A5FA; border-color: rgba(59,130,246,.4); }
+.rec-card{
+  display: flex; gap: 12px; padding: 14px 16px;
+  border-radius: 8px; background: var(--surface2);
+  border: 1px solid var(--border); margin-bottom: 8px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Skill Gap Analysis</div>
+  <div class="page-subtitle">Compare your skills against domain requirements</div>
+</div>
+
+<div class="content-area">
+  <!-- Domain selector -->
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-title" style="margin-bottom:12px;">🎯 Select Domain to Analyze</div>
+    <div class="domain-selector">
+      {% for d in all_domains %}
+      <a href="{{ url_for('main.skill_gap', domain=d) }}"
+         class="domain-pill {% if d == domain_name %}active{% endif %}">
+        {{ d }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="gap-layout">
+    <!-- Main analysis -->
+    <div>
+      <!-- Readiness overview -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">📊 Readiness for {{ domain_name }}</div>
+        <div style="display:flex; align-items:center; gap:40px; padding:10px 0;">
+          <!-- Ring -->
+          <div class="readiness-ring">
+            <svg width="140" height="140" viewBox="0 0 140 140">
+              <circle cx="70" cy="70" r="58" fill="none" stroke="var(--surface2)" stroke-width="12"/>
+              <circle cx="70" cy="70" r="58" fill="none"
+                stroke="{% if gap.readiness_pct >= 70 %}#10B981{% elif gap.readiness_pct >= 40 %}#F59E0B{% else %}#EF4444{% endif %}"
+                stroke-width="12"
+                stroke-dasharray="{{ (gap.readiness_pct / 100 * 364.4)|round(1) }} 364.4"
+                stroke-linecap="round"/>
+            </svg>
+            <div class="readiness-text">
+              <div class="readiness-pct" style="color:{% if gap.readiness_pct >= 70 %}#10B981{% elif gap.readiness_pct >= 40 %}#F59E0B{% else %}#EF4444{% endif %}">{{ gap.readiness_pct|round(0)|int }}%</div>
+              <div class="readiness-lbl">Ready</div>
+            </div>
+          </div>
+          <!-- Stats -->
+          <div style="flex:1;">
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+              <div>
+                <div style="font-family:var(--font-head); font-size:1.8rem; font-weight:800; color:#34D399;">{{ gap.matched_required|length }}</div>
+                <div style="font-size:.78rem; color:var(--muted);">Required skills<br>you have</div>
+              </div>
+              <div>
+                <div style="font-family:var(--font-head); font-size:1.8rem; font-weight:800; color:#F87171;">{{ gap.missing_skills|length }}</div>
+                <div style="font-size:.78rem; color:var(--muted);">Required skills<br>missing</div>
+              </div>
+              <div>
+                <div style="font-family:var(--font-head); font-size:1.8rem; font-weight:800; color:#FCD34D;">{{ gap.matched_optional|length }}</div>
+                <div style="font-size:.78rem; color:var(--muted);">Optional skills<br>you have</div>
+              </div>
+            </div>
+            <div style="margin-top:16px; padding:12px; background:var(--surface2); border-radius:8px; font-size:.875rem; color:var(--muted);">
+              {% if gap.readiness_pct >= 70 %}
+              🟢 Strong match! You have most core skills for <strong style="color:var(--text)">{{ domain_name }}</strong>. Focus on optional skills to stand out.
+              {% elif gap.readiness_pct >= 40 %}
+              🟡 Partial match. You have a foundation but need to fill critical gaps before targeting <strong style="color:var(--text)">{{ domain_name }}</strong> roles.
+              {% else %}
+              🔴 Significant gaps exist. Follow the roadmap to systematically build the required skills for <strong style="color:var(--text)">{{ domain_name }}</strong>.
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skills you have (required) -->
+      {% if gap.matched_required %}
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">✅ Required Skills You Have ({{ gap.matched_required|length }})</div>
+        {% for s in gap.matched_required %}
+        <div class="skill-row">
+          <div class="skill-status-dot" style="background:#10B981;"></div>
+          <div class="skill-row-name">{{ s }}</div>
+          <span class="badge badge-green">Required · Matched</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Missing required skills -->
+      {% if gap.missing_skills %}
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">❌ Missing Required Skills ({{ gap.missing_skills|length }})</div>
+        <div style="font-size:.82rem; color:var(--muted); margin-bottom:12px;">These are must-haves for {{ domain_name }} roles.</div>
+        {% for s in gap.missing_skills %}
+        <div class="skill-row">
+          <div class="skill-status-dot" style="background:#EF4444;"></div>
+          <div class="skill-row-name">{{ s }}</div>
+          <span class="badge badge-red">Required · Missing</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Optional skills you have -->
+      {% if gap.matched_optional %}
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">⭐ Bonus Skills You Have ({{ gap.matched_optional|length }})</div>
+        {% for s in gap.matched_optional %}
+        <div class="skill-row">
+          <div class="skill-status-dot" style="background:#8B5CF6;"></div>
+          <div class="skill-row-name">{{ s }}</div>
+          <span class="badge badge-purple">Optional · Matched</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Missing optional skills -->
+      {% if gap.missing_optional %}
+      <div class="card">
+        <div class="card-title">💡 Bonus Skills to Gain ({{ gap.missing_optional|length }})</div>
+        <div style="font-size:.82rem; color:var(--muted); margin-bottom:12px;">Nice-to-have skills that boost your profile.</div>
+        {% for s in gap.missing_optional %}
+        <div class="skill-row">
+          <div class="skill-status-dot" style="background:#F59E0B;"></div>
+          <div class="skill-row-name">{{ s }}</div>
+          <span class="badge badge-yellow">Optional · Missing</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right sidebar -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <!-- Recommendations -->
+      <div class="card">
+        <div class="card-title">🎯 Action Plan</div>
+        {% if gap.recommendations %}
+          {% for rec in gap.recommendations %}
+          <div class="rec-card">
+            <div style="font-size:1rem; flex-shrink:0;">→</div>
+            <div style="font-size:.875rem; line-height:1.5; color:var(--text);">{{ rec }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="color:var(--muted); font-size:.875rem;">You're well-prepared for this domain!</div>
+        {% endif %}
+      </div>
+
+      <!-- Top matching domains -->
+      <div class="card">
+        <div class="card-title">🏆 Your Top Matches</div>
+        {% for r in recs %}
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          <div style="flex:1; font-size:.85rem; font-weight:500;">{{ r.domain }}</div>
+          <div style="width:60px; height:6px; background:var(--surface2); border-radius:3px; overflow:hidden;">
+            <div style="height:100%; width:{{ (r.confidence*100)|round(0)|int }}%; background:linear-gradient(90deg,var(--accent),var(--accent2));"></div>
+          </div>
+          <div style="font-size:.78rem; color:var(--accent); font-weight:700; min-width:30px; text-align:right;">{{ (r.confidence*100)|round(0)|int }}%</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- CTA -->
+      <div class="card">
+        <div style="font-size:.9rem; font-weight:600; margin-bottom:12px;">Ready to close the gap?</div>
+        <a href="{{ url_for('main.roadmap', domain=domain_name) }}" class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:8px;">
+          🗺️ Get {{ domain_name }} Roadmap
+        </a>
+        <a href="{{ url_for('main.start_assessment') }}" class="btn btn-secondary" style="width:100%;justify-content:center;">
+          📝 Take Assessment
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

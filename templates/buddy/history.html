@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}CareerBuddy History{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">CareerBuddy Sessions</div>
+  <div class="page-subtitle">All your past career discovery sessions</div>
+</div>
+
+<div class="content-area">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:20px;">
+    <a href="{{ url_for('buddy.index') }}" class="btn btn-primary">+ New Session</a>
+  </div>
+
+  {% if sessions %}
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    {% for s in sessions %}
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+      <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,
+        {% if s.phase == 'done' %}#10B981,#059669
+        {% elif s.phase == 'test' %}#3B82F6,#2563EB
+        {% else %}#8B5CF6,#6D28D9{% endif %});
+        display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;">
+        {% if s.phase == 'done' %}✅{% elif s.phase == 'test' %}📝{% else %}💬{% endif %}
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-family:var(--font-head);font-size:1rem;font-weight:700;">
+          {{ s.chosen_domain or 'Discovery in progress...' }}
+        </div>
+        <div style="font-size:.8rem;color:var(--muted);margin-top:3px;">
+          {{ s.updated_at.strftime('%B %d, %Y at %I:%M %p') }}
+          · Phase: <span style="color:
+            {% if s.phase=='done' %}#34D399
+            {% elif s.phase in ['reality_check','roadmap'] %}#A78BFA
+            {% else %}#60A5FA{% endif %};">{{ s.phase|replace('_',' ')|title }}</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          {% for sk in s.extracted_skills | from_json | list %}
+          {% if loop.index <= 5 %}
+          <span style="padding:2px 9px;border-radius:20px;background:rgba(59,130,246,.1);color:#60A5FA;font-size:.72rem;border:1px solid rgba(59,130,246,.15);">{{ sk }}</span>
+          {% endif %}
+          {% endfor %}
+          {% if (s.extracted_skills | from_json | list | length) > 5 %}
+          <span style="font-size:.72rem;color:var(--muted);">+{{ (s.extracted_skills | from_json | list | length) - 5 }} more</span>
+          {% endif %}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;">
+        {% if s.test_score is not none %}
+        <div style="text-align:center;">
+          <div style="font-family:var(--font-head);font-size:1.4rem;font-weight:800;color:{% if s.test_score>=70 %}#34D399{% elif s.test_score>=50 %}#FCD34D{% else %}#F87171{% endif %};">{{ s.test_score|round(0)|int }}%</div>
+          <div style="font-size:.68rem;color:var(--muted);">Test Score</div>
+        </div>
+        {% endif %}
+        {% if s.phase == 'done' %}
+        <a href="{{ url_for('buddy.result', session_id=s.id) }}" class="btn btn-primary btn-sm">View Report →</a>
+        {% elif s.phase != 'done' %}
+        <a href="{{ url_for('buddy.index') }}" class="btn btn-secondary btn-sm">Continue →</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div style="text-align:center;padding:80px 40px;">
+    <div style="font-size:3.5rem;margin-bottom:16px;">🧠</div>
+    <div style="font-family:var(--font-head);font-size:1.3rem;font-weight:700;margin-bottom:8px;">No sessions yet</div>
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:24px;">Start your first CareerBuddy session to discover your ideal career path</div>
+    <a href="{{ url_for('buddy.index') }}" class="btn btn-primary btn-lg">Start My Career Journey →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

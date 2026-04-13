@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CareerSense AI{% endblock %}
+
+{% block head %}
+<style>
+.welcome-banner{
+  background: linear-gradient(135deg, rgba(59,130,246,0.12), rgba(139,92,246,0.08));
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 16px;
+  padding: 28px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 28px;
+  position: relative; overflow: hidden;
+}
+.welcome-banner::before{
+  content:''; position:absolute; right:-60px; top:-60px;
+  width:200px; height:200px;
+  background: radial-gradient(circle, rgba(59,130,246,0.15), transparent 70%);
+  border-radius: 50%;
+}
+.welcome-text h2{ font-family: var(--font-head); font-size: 1.6rem; font-weight: 800; }
+.welcome-text p{ color: var(--muted); margin-top: 6px; font-size: 0.9rem; }
+.next-action-btn{ flex-shrink: 0; }
+.stats-row{ display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card{ background:var(--surface); border:1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.stat-icon{ font-size: 1.4rem; margin-bottom: 10px; }
+.stat-val{ font-family: var(--font-head); font-size: 1.8rem; font-weight: 800; }
+.stat-lbl{ font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+.main-grid{ display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+.section-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.section-title{ font-family:var(--font-head); font-size:1rem; font-weight:700; }
+.domain-bar{ display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.domain-name{ font-size:0.85rem; font-weight:500; min-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.domain-track{ flex:1; height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+.domain-fill{ height:100%; border-radius:4px; background: linear-gradient(90deg,var(--accent),var(--accent2)); transition: width 1s ease; }
+.domain-pct{ font-size:0.78rem; font-weight:700; color:var(--accent); min-width:38px; text-align:right; }
+.skill-cloud{ display:flex; flex-wrap:wrap; gap:8px; }
+.right-col{ display:flex; flex-direction:column; gap:20px; }
+.action-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+.score-big{ font-family:var(--font-head); font-size:3rem; font-weight:800; text-align:center; margin:12px 0 4px; }
+.score-lbl{ text-align:center; color:var(--muted); font-size:0.8rem; margin-bottom:16px; }
+.empty-hint{ text-align:center; padding:32px 20px; color:var(--muted); font-size:0.875rem; }
+.empty-hint .e-icon{ font-size:2rem; margin-bottom:10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Dashboard</div>
+  <div class="page-subtitle">{{ "Sunday" }}, good to see you back</div>
+</div>
+
+<div class="content-area">
+
+  <!-- Welcome banner -->
+  <div class="welcome-banner">
+    <div class="welcome-text">
+      <h2>👋 Welcome back, {{ user.name.split()[0] }}!</h2>
+      <p>
+        {% if next_action.type == 'buddy' %}Chat with CareerBuddy AI to discover your skills and find your perfect career path.
+        {% elif next_action.type == 'skills' %}Ready to start? Add your skills to unlock personalized insights.
+        {% elif next_action.type == 'assessment' %}You have {{ skill_names|length }} skill{{ 's' if skill_names|length != 1 }}. Take an assessment to benchmark yourself.
+        {% elif next_action.type == 'roadmap' %}Assessment complete! Generate your personalized learning roadmap.
+        {% else %}Keep going — you're making great progress on your career path.{% endif %}
+      </p>
+    </div>
+    <div class="next-action-btn">
+      <a href="{{ next_action.url }}" class="btn btn-primary">{{ next_action.label }} →</a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon">🛠</div>
+      <div class="stat-val">{{ skill_names|length }}</div>
+      <div class="stat-lbl">Skills Mapped</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-val">{{ recommendations|length }}</div>
+      <div class="stat-lbl">Domain Matches</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📊</div>
+      <div class="stat-val">{{ "%.0f"|format(latest_result.overall_score) if latest_result else "—" }}{% if latest_result %}<span style="font-size:1rem;color:var(--muted)">%</span>{% endif %}</div>
+      <div class="stat-lbl">Latest Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📈</div>
+      <div class="stat-val">{{ score_trend|length }}</div>
+      <div class="stat-lbl">Assessments Done</div>
+    </div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="main-grid">
+    <!-- Left: domain recs + skills -->
+    <div>
+      <!-- Domain Recommendations -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="section-header">
+          <div class="section-title">🤖 Domain Recommendations</div>
+          <a href="{{ url_for('main.skill_gap') }}" class="btn btn-secondary btn-sm">Analyze Gap</a>
+        </div>
+        {% if recommendations %}
+          {% for r in recommendations %}
+          <div class="domain-bar">
+            <div class="domain-name">{{ r.domain }}</div>
+            <div class="domain-track">
+              <div class="domain-fill" style="width:{{ (r.confidence * 100)|round(1) }}%"></div>
+            </div>
+            <div class="domain-pct">{{ (r.confidence * 100)|round(0)|int }}%</div>
+          </div>
+          {% endfor %}
+          <canvas id="radarChart" height="200" style="margin-top:20px;"></canvas>
+        {% else %}
+          <div class="empty-hint">
+            <div class="e-icon">🧭</div>
+            <div>Add your skills to see domain recommendations</div>
+            <a href="{{ url_for('main.skills') }}" class="btn btn-primary btn-sm" style="margin-top:12px;display:inline-flex;">Add Skills</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Skill Status -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">🛠 Your Skills</div>
+          <a href="{{ url_for('main.skills') }}" class="btn btn-secondary btn-sm">Edit Skills</a>
+        </div>
+        {% if skill_names %}
+        <div class="skill-cloud">
+          {% for s in skill_names %}
+          <span class="skill-tag {% if latest_result and s in (latest_result.strong_skills|from_json) %}strong{% elif latest_result and s in (latest_result.weak_skills|from_json) %}medium{% else %}neutral{% endif %}">{{ s }}</span>
+          {% endfor %}
+        </div>
+        <div style="display:flex;gap:16px;margin-top:16px;font-size:0.78rem;color:var(--muted);">
+          <span>🟢 Strong &nbsp; 🟡 Needs work &nbsp; ⚪ Not assessed</span>
+        </div>
+        {% else %}
+        <div class="empty-hint">
+          <div class="e-icon">🧩</div>
+          <div>No skills added yet</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="right-col">
+      <!-- Latest Score -->
+      <div class="action-card">
+        <div class="section-title">📋 Latest Assessment</div>
+        {% if latest_result %}
+          <div class="score-big" style="color:{% if latest_result.overall_score >= 70 %}var(--accent3){% elif latest_result.overall_score >= 50 %}var(--warn){% else %}var(--danger){% endif %}">
+            {{ "%.0f"|format(latest_result.overall_score) }}%
+          </div>
+          <div class="score-lbl">{{ latest_result.created_at.strftime("%b %d, %Y") }}</div>
+          <a href="{{ url_for('main.result', result_id=latest_result.id) }}" class="btn btn-secondary" style="width:100%;justify-content:center;">View Details</a>
+          <a href="{{ url_for('main.start_assessment') }}" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">Retake Assessment</a>
+        {% else %}
+          <div class="empty-hint">
+            <div class="e-icon">📝</div>
+            <div>No assessments yet</div>
+          </div>
+          <a href="{{ url_for('main.start_assessment',fresh=1 ) }}" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">Start Assessment →</a>
+        {% endif %}
+      </div>
+
+      <!-- Score Trend -->
+      <div class="action-card">
+        <div class="section-title" style="margin-bottom:16px;">📈 Score Trend</div>
+        {% if score_trend|length > 1 %}
+          <canvas id="trendChart" height="150"></canvas>
+        {% else %}
+          <div class="empty-hint" style="padding:20px;">
+            <div>Complete 2+ assessments to see your trend</div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Quick links -->
+      <div class="action-card">
+        <div class="section-title" style="margin-bottom:12px;">⚡ Quick Actions</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <a href="{{ url_for('main.roadmap') }}" class="btn btn-secondary" style="justify-content:flex-start;">🗺️ &nbsp; View Roadmap</a>
+          <a href="{{ url_for('main.skill_gap') }}" class="btn btn-secondary" style="justify-content:flex-start;">🎯 &nbsp; Skill Gap Analysis</a>
+          <a href="{{ url_for('main.progress') }}" class="btn btn-secondary" style="justify-content:flex-start;">📊 &nbsp; Progress Tracker</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const recommendations = {{ recommendations | tojson }};
+const scoreTrend = {{ score_trend | tojson }};
+
+// Radar / Bar chart for domain recommendations
+if (recommendations.length > 0) {
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: recommendations.map(r => r.domain.length > 20 ? r.domain.substring(0,18)+'…' : r.domain),
+      datasets: [{
+        label: 'Match %',
+        data: recommendations.map(r => Math.round(r.confidence * 100)),
+        backgroundColor: recommendations.map((_, i) => `hsla(${220 + i*15}, 80%, 65%, 0.7)`),
+        borderColor: recommendations.map((_, i) => `hsla(${220 + i*15}, 80%, 65%, 1)`),
+        borderWidth: 1,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v+'%' }, grid: { color: '#1f2d45' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// Trend line chart
+if (scoreTrend.length > 1) {
+  const ctx2 = document.getElementById('trendChart').getContext('2d');
+  new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: scoreTrend.map(s => s.date),
+      datasets: [{
+        data: scoreTrend.map(s => s.score),
+        borderColor: '#3B82F6',
+        backgroundColor: 'rgba(59,130,246,0.1)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#3B82F6',
+        pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: false, max: 100, ticks: { callback: v => v+'%' }, grid: { color: '#1f2d45' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+{% block title %}Your CareerBuddy Report — {{ domain }}{% endblock %}
+
+{% block head %}
+<style>
+.result-hero{background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(59,130,246,.08));border:1px solid rgba(139,92,246,.2);border-radius:20px;padding:32px;margin-bottom:24px;position:relative;overflow:hidden;}
+.result-hero::before{content:'';position:absolute;right:-60px;top:-60px;width:200px;height:200px;background:radial-gradient(circle,rgba(139,92,246,.15),transparent 70%);border-radius:50%;}
+.result-hero-title{font-family:var(--font-head);font-size:1.8rem;font-weight:800;margin-bottom:6px;}
+.result-hero-sub{color:var(--muted);font-size:.9rem;}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+.result-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:20px;}
+
+/* Visual comparison */
+.comparison-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;}
+.comparison-title{font-family:var(--font-head);font-size:1rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px;}
+.gauge-wrap{position:relative;width:130px;height:130px;margin:0 auto 10px;}
+.gauge-wrap svg{transform:rotate(-90deg);}
+.gauge-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.gauge-val{font-family:var(--font-head);font-size:1.6rem;font-weight:800;}
+.gauge-lbl{font-size:.65rem;color:var(--muted);}
+.gauges-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;}
+.vs-divider{text-align:center;font-family:var(--font-head);font-size:1rem;font-weight:800;color:var(--muted);}
+.gap-bar-row{display:flex;align-items:center;gap:10px;margin-top:16px;}
+.gap-label{font-size:.8rem;color:var(--muted);min-width:70px;}
+.gap-bar{flex:1;height:10px;background:var(--surface2);border-radius:5px;overflow:hidden;position:relative;}
+.gap-bar-self{height:100%;border-radius:5px;background:linear-gradient(90deg,#F59E0B,#FBBF24);}
+.gap-bar-test{height:100%;border-radius:5px;background:linear-gradient(90deg,#8B5CF6,#3B82F6);margin-top:-10px;}
+.gap-pct{font-size:.8rem;font-weight:700;min-width:36px;text-align:right;}
+
+/* Score breakdown */
+.score-breakdown .domain-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.score-breakdown .domain-name{font-size:.85rem;font-weight:500;min-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.score-breakdown .bar-track{flex:1;height:10px;background:var(--surface2);border-radius:5px;overflow:hidden;}
+.score-breakdown .bar-fill{height:100%;border-radius:5px;}
+.score-breakdown .bar-pct{font-size:.8rem;font-weight:700;min-width:38px;text-align:right;}
+
+/* Skills */
+.skill-section{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;}
+
+/* Roadmap */
+.roadmap-timeline{position:relative;padding-left:36px;}
+.roadmap-timeline::before{content:'';position:absolute;left:14px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,#8B5CF6,#3B82F6,rgba(59,130,246,.1));}
+.phase-item{position:relative;margin-bottom:20px;}
+.phase-dot{position:absolute;left:-36px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;border:2px solid;z-index:1;}
+.phase-dot.done{background:rgba(16,185,129,.15);border-color:#10B981;color:#34D399;}
+.phase-dot.active{background:rgba(139,92,246,.2);border-color:#8B5CF6;color:#A78BFA;}
+.phase-dot.pending{background:var(--surface2);border-color:var(--border);color:var(--muted);}
+.phase-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.phase-card.done{border-color:rgba(16,185,129,.25);}
+.phase-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.phase-title-row{display:flex;align-items:center;gap:10px;}
+.phase-name{font-family:var(--font-head);font-size:.95rem;font-weight:700;}
+.phase-weeks{font-size:.75rem;color:var(--muted);}
+.topics-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.topic-chip{padding:4px 12px;border-radius:20px;font-size:.78rem;background:rgba(59,130,246,.08);color:#60A5FA;border:1px solid rgba(59,130,246,.15);}
+.project-chip{padding:4px 12px;border-radius:20px;font-size:.78rem;background:rgba(16,185,129,.08);color:#34D399;border:1px solid rgba(16,185,129,.15);}
+.phase-progress-row{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+.phase-progress-label{font-size:.75rem;color:var(--muted);}
+input[type=range]{flex:1;accent-color:var(--accent2);}
+.phase-pct-val{font-size:.78rem;font-weight:700;color:var(--accent2);min-width:32px;}
+
+/* Resources */
+.resource-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.resource-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;gap:12px;text-decoration:none;transition:border-color .15s;}
+.resource-card:hover{border-color:var(--accent2);}
+.res-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+.res-info .res-title{font-size:.85rem;font-weight:600;color:var(--text);line-height:1.4;margin-bottom:3px;}
+.res-meta{font-size:.72rem;color:var(--muted);}
+.res-badges{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;}
+.kind-course{background:rgba(59,130,246,.1);}
+.kind-video{background:rgba(239,68,68,.1);}
+.kind-book{background:rgba(245,158,11,.1);}
+.kind-project{background:rgba(16,185,129,.1);}
+.kind-article{background:rgba(139,92,246,.1);}
+.free-badge{padding:2px 7px;border-radius:10px;font-size:.65rem;font-weight:700;background:rgba(16,185,129,.12);color:#34D399;border:1px solid rgba(16,185,129,.2);}
+.paid-badge{padding:2px 7px;border-radius:10px;font-size:.65rem;font-weight:700;background:rgba(245,158,11,.12);color:#FCD34D;border:1px solid rgba(245,158,11,.2);}
+
+/* Post-test actions */
+.action-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;}
+
+@media(max-width:900px){.result-grid,.result-grid-3{grid-template-columns:1fr;}.resource-grid{grid-template-columns:1fr;}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Your CareerBuddy Report</div>
+  <div class="page-subtitle">{{ session.updated_at.strftime('%B %d, %Y') }} · {{ domain }}</div>
+</div>
+
+<div class="content-area">
+
+  <!-- ── Hero ── -->
+  <div class="result-hero">
+    <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+      <div style="flex:1;">
+        <div class="result-hero-title">
+          {% if test_score >= 70 %}🎉 Excellent Result!
+          {% elif test_score >= 50 %}💪 Good Start!
+          {% else %}🌱 Room to Grow!{% endif %}
+          — {{ domain }}
+        </div>
+        <div class="result-hero-sub">
+          You scored <strong style="color:{% if test_score>=70 %}#34D399{% elif test_score>=50 %}#FCD34D{% else %}#F87171{% endif %};">{{ test_score|round(0)|int }}%</strong>
+          on the knowledge test · Self-rated <strong>{{ self_pct|round(0)|int }}%</strong>
+          · Gap: <strong style="color:{% if (test_score-self_pct)|abs < 15 %}#34D399{% else %}#FCD34D{% endif %};">{{ ((test_score-self_pct)|abs)|round(0)|int }}%</strong>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <div style="text-align:center;padding:14px 20px;background:rgba(0,0,0,.2);border-radius:12px;min-width:80px;">
+          <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:800;color:{% if test_score>=70 %}#34D399{% elif test_score>=50 %}#FCD34D{% else %}#F87171{% endif %};">{{ test_score|round(0)|int }}%</div>
+          <div style="font-size:.7rem;color:var(--muted);">Test Score</div>
+        </div>
+        <div style="text-align:center;padding:14px 20px;background:rgba(0,0,0,.2);border-radius:12px;min-width:80px;">
+          <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:800;color:#F59E0B;">{{ self_pct|round(0)|int }}%</div>
+          <div style="font-size:.7rem;color:var(--muted);">Self Rating</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Visual Comparison ── -->
+  <div class="result-grid" style="margin-bottom:24px;">
+    <div class="comparison-card">
+      <div class="comparison-title">📊 Self vs Test Comparison</div>
+      <canvas id="comparisonChart" height="200"></canvas>
+      <div style="margin-top:14px;padding:12px;background:var(--surface2);border-radius:8px;font-size:.82rem;line-height:1.5;color:var(--muted);">
+        {% set diff = test_score - self_pct %}
+        {% if diff >= 10 %}
+          🎉 You <strong style="color:#34D399;">exceeded your own expectations</strong> by {{ diff|round(0)|int }}%. You know more than you think!
+        {% elif diff >= -10 %}
+          ✅ Your <strong style="color:#34D399;">self-assessment was accurate</strong>. Great self-awareness!
+        {% else %}
+          💡 There's a <strong style="color:#FCD34D;">{{ (diff|abs)|round(0)|int }}% gap</strong> between confidence and knowledge. The roadmap below targets this directly.
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="comparison-card score-breakdown">
+      <div class="comparison-title">🎯 Domain Score Breakdown</div>
+      {% if domain_scores %}
+        {% for dn, score in domain_scores.items() %}
+        <div class="domain-row">
+          <div class="domain-name">{{ dn }}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:{{ score }}%;background:{% if score>=70 %}#10B981{% elif score>=50 %}#F59E0B{% else %}#EF4444{% endif %};"></div>
+          </div>
+          <div class="bar-pct" style="color:{% if score>=70 %}#34D399{% elif score>=50 %}#FCD34D{% else %}#F87171{% endif %};">{{ score|round(0)|int }}%</div>
+        </div>
+        {% endfor %}
+        <canvas id="domainRadar" height="180" style="margin-top:16px;"></canvas>
+      {% else %}
+        <div style="color:var(--muted);font-size:.875rem;padding:20px 0;">No domain breakdown available.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ── Skill Analysis ── -->
+  <div class="result-grid" style="margin-bottom:24px;">
+    <div class="card">
+      <div class="card-title">💪 Strong Skills</div>
+      <div class="skill-section">
+        {% for s in reality.strong_skills or [] %}
+        <span style="padding:4px 12px;border-radius:20px;background:rgba(16,185,129,.1);color:#34D399;font-size:.8rem;border:1px solid rgba(16,185,129,.25);">✓ {{ s }}</span>
+        {% else %}
+        <span style="color:var(--muted);font-size:.85rem;">Complete more test questions to see strong skills.</span>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚡ Needs Improvement</div>
+      <div class="skill-section">
+        {% for s in reality.weak_skills or [] %}
+        <span style="padding:4px 12px;border-radius:20px;background:rgba(245,158,11,.1);color:#FCD34D;font-size:.8rem;border:1px solid rgba(245,158,11,.25);">⚡ {{ s }}</span>
+        {% else %}
+        <span style="color:var(--muted);font-size:.85rem;">No weak skills identified.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Personalised Roadmap ── -->
+  {% if phases %}
+  <div class="card" style="margin-bottom:24px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div class="card-title" style="margin:0;">🗺️ Your {{ domain }} Roadmap</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:.82rem;color:var(--muted);">Overall:</span>
+        <div style="width:80px;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;">
+          <div id="overallBar" style="height:100%;background:linear-gradient(90deg,#8B5CF6,#3B82F6);width:{{ (phases|sum(attribute='completion_pct'))/phases|length|round(1) if phases else 0 }}%;transition:width .5s;"></div>
+        </div>
+        <span id="overallPct" style="font-size:.82rem;font-weight:700;color:#A78BFA;">{{ ((phases|sum(attribute='completion_pct'))/phases|length)|round(1) if phases else 0 }}%</span>
+      </div>
+    </div>
+
+    <div class="roadmap-timeline">
+      {% for phase in phases %}
+      {% set pct = phase.completion_pct %}
+      <div class="phase-item">
+        <div class="phase-dot {{ 'done' if pct >= 100 else ('active' if pct > 0 else 'pending') }}">{{ loop.index }}</div>
+        <div class="phase-card {{ 'done' if pct >= 100 else '' }}">
+          <div class="phase-header">
+            <div class="phase-title-row">
+              <div>
+                <div class="phase-name">{{ phase.title }}</div>
+                <div class="phase-weeks">📅 Weeks {{ phase.weeks }}</div>
+              </div>
+            </div>
+            <span style="font-size:.8rem;font-weight:700;color:{% if pct>=100 %}#34D399{% elif pct>0 %}#A78BFA{% else %}var(--muted){% endif %};">{{ pct }}%</span>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <div style="font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Topics</div>
+            <div class="topics-wrap">
+              {% for t in phase.topics %}
+              <span class="topic-chip">{{ t }}</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if phase.projects %}
+          <div style="margin-bottom:10px;">
+            <div style="font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Projects</div>
+            <div class="topics-wrap">
+              {% for p in phase.projects %}
+              <span class="project-chip">🔨 {{ p }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {% if roadmap %}
+          <div class="phase-progress-row">
+            <div class="phase-progress-label">Progress:</div>
+            <input type="range" min="0" max="100" step="10" value="{{ pct }}"
+                   id="slider-{{ loop.index0 }}"
+                   oninput="updateSlider({{ loop.index0 }}, this.value)">
+            <div class="phase-pct-val" id="sliderVal-{{ loop.index0 }}">{{ pct }}%</div>
+            <button onclick="savePhase({{ loop.index0 }})" class="btn btn-secondary btn-sm" id="saveBtn-{{ loop.index0 }}">Save</button>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── Learning Resources ── -->
+  {% if resources %}
+  <div class="card" style="margin-bottom:24px;">
+    <div class="card-title">📚 Curated Learning Resources for {{ domain }}</div>
+
+    <!-- Filter buttons -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;">
+      <button onclick="filterRes('all')" class="res-filter-btn active" data-filter="all">All ({{ resources|length }})</button>
+      <button onclick="filterRes('course')" class="res-filter-btn" data-filter="course">🎓 Courses</button>
+      <button onclick="filterRes('video')" class="res-filter-btn" data-filter="video">▶️ Videos</button>
+      <button onclick="filterRes('book')" class="res-filter-btn" data-filter="book">📖 Books</button>
+      <button onclick="filterRes('project')" class="res-filter-btn" data-filter="project">🔨 Projects</button>
+      <button onclick="filterRes('free')" class="res-filter-btn" data-filter="free">✅ Free Only</button>
+    </div>
+
+    {% if resources_by_skill %}
+      <!-- Resources grouped by skill -->
+      {% for skill_name, skill_resources in resources_by_skill.items() %}
+      <div class="skill-resource-group" style="margin-bottom:24px;">
+        <div style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);">
+          🛠️ {{ skill_name }}
+        </div>
+        <div class="resource-grid">
+          {% for r in skill_resources %}
+          {% set kind_icons = {'course':'🎓','video':'▶️','book':'📖','project':'🔨','article':'📄'} %}
+          {% set kind_colors = {'course':'#3B82F6','video':'#EF4444','book':'#F59E0B','project':'#10B981','article':'#8B5CF6'} %}
+          <a href="{{ r.url }}" target="_blank" rel="noopener"
+             class="resource-card"
+             data-kind="{{ r.kind }}"
+             data-free="{{ 'true' if r.is_free else 'false' }}">
+            <div class="res-icon kind-{{ r.kind }}" style="color:{{ kind_colors.get(r.kind,'#64748B') }};">
+              {{ kind_icons.get(r.kind, '📄') }}
+            </div>
+            <div class="res-info">
+              <div class="res-title">{{ r.title }}</div>
+              <div class="res-meta">{{ r.platform }} · {{ r.level|capitalize }}</div>
+              <div class="res-badges">
+                <span class="badge" style="font-size:.65rem;padding:2px 7px;background:rgba(59,130,246,.15);color:#60A5FA;">{{ r.kind|capitalize }}</span>
+                {% if r.is_free %}<span class="free-badge">FREE</span>{% else %}<span class="paid-badge">PAID</span>{% endif %}
+              </div>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <!-- Fallback flat list -->
+      <div class="resource-grid" id="resourceGrid">
+        {% for r in resources %}
+        {% set kind_icons = {'course':'🎓','video':'▶️','book':'📖','project':'🔨','article':'📄'} %}
+        {% set kind_colors = {'course':'#3B82F6','video':'#EF4444','book':'#F59E0B','project':'#10B981','article':'#8B5CF6'} %}
+        <a href="{{ r.url }}" target="_blank" rel="noopener"
+           class="resource-card"
+           data-kind="{{ r.kind }}"
+           data-free="{{ 'true' if r.is_free else 'false' }}">
+          <div class="res-icon" style="color:{{ kind_colors.get(r.kind,'#64748B') }};">
+            {{ kind_icons.get(r.kind, '📄') }}
+          </div>
+          <div class="res-info">
+            <div class="res-title">{{ r.title }}</div>
+            <div class="res-meta">{{ r.platform }} · {{ r.level|capitalize }}</div>
+            <div class="res-badges">
+              <span class="badge" style="font-size:.65rem;padding:2px 7px;">{{ r.kind|capitalize }}</span>
+              {% if r.is_free %}<span class="free-badge">FREE</span>{% else %}<span class="paid-badge">PAID</span>{% endif %}
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <!-- No resources seeded yet - show message -->
+  <div class="card" style="margin-bottom:24px;text-align:center;padding:40px;">
+    <div style="font-size:2rem;margin-bottom:12px;">📚</div>
+    <div style="font-weight:600;margin-bottom:8px;">No resources found for {{ domain }}</div>
+    <div style="color:var(--muted);font-size:.88rem;">Resources are seeded on first run. Restart the app to seed them.</div>
+  </div>
+  {% endif %}
+
+  <!-- ── Action bar ── -->
+  <div class="action-bar">
+    <a href="{{ url_for('buddy.index') }}" class="btn btn-primary btn-lg">💬 Start New Session</a>
+    <a href="{{ url_for('main.progress') }}" class="btn btn-secondary btn-lg">📈 View Progress</a>
+    <a href="{{ url_for('main.skill_gap', domain=domain) }}" class="btn btn-secondary btn-lg">🎯 Skill Gap Analysis</a>
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary btn-lg">← Dashboard</a>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const selfPct   = {{ self_pct }};
+const testScore = {{ test_score }};
+const domainScores = {{ domain_scores | tojson }};
+const roadmapId = {{ roadmap.id if roadmap else 'null' }};
+
+// ── Comparison chart ────────────────────────────────────────────────────────
+const ctx1 = document.getElementById('comparisonChart').getContext('2d');
+new Chart(ctx1, {
+  type: 'bar',
+  data: {
+    labels: ['Self Rating', 'Test Score'],
+    datasets: [{
+      data: [selfPct, testScore],
+      backgroundColor: ['rgba(245,158,11,0.7)', 'rgba(139,92,246,0.7)'],
+      borderColor:     ['#F59E0B', '#8B5CF6'],
+      borderWidth: 2,
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, max: 100, ticks: { callback: v => v+'%' }, grid: { color: '#1f2d45' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// ── Domain radar ─────────────────────────────────────────────────────────────
+const radarCtx = document.getElementById('domainRadar');
+if (radarCtx && Object.keys(domainScores).length > 0) {
+  new Chart(radarCtx.getContext('2d'), {
+    type: 'radar',
+    data: {
+      labels: Object.keys(domainScores),
+      datasets: [{
+        data: Object.values(domainScores),
+        backgroundColor: 'rgba(139,92,246,0.2)',
+        borderColor: '#8B5CF6',
+        pointBackgroundColor: '#8B5CF6',
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { r: { beginAtZero: true, max: 100,
+        ticks: { callback: v => v+'%', font: { size: 9 } },
+        grid: { color: '#1f2d45' },
+        pointLabels: { font: { size: 9 }, color: '#94A3B8' }
+      }}
+    }
+  });
+}
+
+// ── Roadmap progress sliders ─────────────────────────────────────────────────
+function updateSlider(idx, val) {
+  document.getElementById(`sliderVal-${idx}`).textContent = val + '%';
+}
+
+async function savePhase(idx) {
+  if (!roadmapId) return;
+  const val = parseInt(document.getElementById(`slider-${idx}`).value);
+  const btn = document.getElementById(`saveBtn-${idx}`);
+  btn.textContent = '...'; btn.disabled = true;
+  const res  = await fetch('/buddy/roadmap_progress', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ roadmap_id: roadmapId, phase_index: idx, completion_pct: val })
+  });
+  const data = await res.json();
+  btn.disabled = false;
+  if (data.success) {
+    btn.textContent = '✓'; btn.style.color = '#34D399';
+    document.getElementById('overallBar').style.width  = data.overall_pct + '%';
+    document.getElementById('overallPct').textContent  = data.overall_pct + '%';
+    setTimeout(() => { btn.textContent = 'Save'; btn.style.color = ''; }, 1500);
+  } else {
+    btn.textContent = 'Error'; btn.style.color = '#F87171';
+    setTimeout(() => { btn.textContent = 'Save'; btn.style.color = ''; }, 2000);
+  }
+}
+
+// ── Resource filter ──────────────────────────────────────────────────────────
+function filterRes(filter) {
+  document.querySelectorAll('.res-filter-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.filter === filter);
+  });
+  document.querySelectorAll('.resource-card').forEach(card => {
+    if (filter === 'all') {
+      card.style.display = 'flex';
+    } else if (filter === 'free') {
+      card.style.display = card.dataset.free === 'true' ? 'flex' : 'none';
+    } else {
+      card.style.display = card.dataset.kind === filter ? 'flex' : 'none';
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Learning Roadmap — CareerSense AI{% endblock %}
+
+{% block head %}
+<style>
+.roadmap-layout{ display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: start; }
+.domain-selector-row{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.domain-pill{
+  padding: 7px 18px; border-radius: 20px; font-size: .83rem; font-weight: 500;
+  cursor: pointer; text-decoration: none;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  transition: all .15s;
+}
+.domain-pill:hover{ border-color: var(--accent); color: var(--accent); }
+.domain-pill.active{ background: rgba(59,130,246,.15); color: #60A5FA; border-color: rgba(59,130,246,.4); }
+/* Phase card */
+.phase-card{
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 0; margin-bottom: 16px; overflow: hidden;
+  transition: border-color .2s;
+}
+.phase-card.completed{ border-color: rgba(16,185,129,.3); }
+.phase-header{
+  display: flex; align-items: center; gap: 16px;
+  padding: 20px 24px; cursor: pointer;
+  background: var(--surface);
+}
+.phase-num{
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-head); font-size: 1.1rem; font-weight: 800;
+  flex-shrink: 0;
+  background: var(--surface2); color: var(--muted);
+  border: 1px solid var(--border);
+}
+.phase-card.completed .phase-num{ background: rgba(16,185,129,.15); color: #34D399; border-color: rgba(16,185,129,.3); }
+.phase-card.active-phase .phase-num{ background: rgba(59,130,246,.15); color: #60A5FA; border-color: rgba(59,130,246,.3); }
+.phase-meta{ flex: 1; }
+.phase-title{ font-family: var(--font-head); font-size: 1rem; font-weight: 700; }
+.phase-weeks{ font-size: .78rem; color: var(--muted); margin-top: 2px; }
+.phase-progress-col{ display: flex; align-items: center; gap: 12px; }
+.phase-pct{ font-size: .82rem; font-weight: 700; color: var(--accent); min-width: 36px; text-align: right; }
+.phase-pct-bar{ width: 80px; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.phase-pct-fill{ height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.chevron{ transition: transform .25s; font-size: .8rem; color: var(--muted); }
+.phase-body{ display: none; padding: 0 24px 24px; }
+.phase-body.open{ display: block; }
+.topics-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.topic-item{
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 8px 12px; border-radius: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  font-size: .83rem; line-height: 1.4;
+}
+.topic-bullet{ color: var(--accent); font-size: .8rem; margin-top:2px; flex-shrink:0; }
+.project-item{
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 14px; border-radius: 8px;
+  background: rgba(16,185,129,.05); border: 1px solid rgba(16,185,129,.15);
+  margin-bottom: 6px; font-size: .875rem;
+}
+.project-icon{ font-size: .9rem; flex-shrink: 0; margin-top:1px; }
+/* Progress slider */
+.completion-row{ display: flex; align-items: center; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.completion-label{ font-size: .8rem; color: var(--muted); white-space: nowrap; }
+input[type=range]{
+  flex: 1; accent-color: var(--accent);
+  cursor: pointer;
+}
+.completion-pct-display{ font-size: .82rem; font-weight: 700; color: var(--accent); min-width: 36px; }
+.save-btn{ padding: 5px 14px; font-size: .8rem; }
+/* Overall progress card */
+.overall-arc{ position: relative; width: 100px; height: 100px; margin: 0 auto 12px; }
+.overall-arc svg{ transform: rotate(-90deg); }
+.overall-text{ position: absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.overall-pct-big{ font-family:var(--font-head); font-size:1.5rem; font-weight:800; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Learning Roadmap</div>
+  <div class="page-subtitle">Personalized, phased plan to reach your career goal</div>
+</div>
+
+<div class="content-area">
+  <!-- Domain selector -->
+  <div class="card" style="margin-bottom:20px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+      <div class="card-title" style="margin-bottom:0;">🗺️ Choose Your Target Domain</div>
+      <form method="POST" id="regenerateForm">
+        <input type="hidden" name="domain" id="regenerateDomain" value="{{ domain_name }}">
+        <button type="submit" class="btn btn-secondary btn-sm">↺ Regenerate</button>
+      </form>
+    </div>
+    <div class="domain-selector-row">
+      {% for d in all_domains %}
+      <a href="{{ url_for('main.roadmap', domain=d) }}"
+         class="domain-pill {% if d == domain_name %}active{% endif %}">
+        {{ d }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="roadmap-layout">
+    <!-- Phases -->
+    <div>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+        <div style="font-family:var(--font-head); font-size:1.1rem; font-weight:700;">{{ domain_name }} Roadmap</div>
+        <span class="badge badge-blue">{{ phases|length }} Phases</span>
+        {% if overall_pct > 0 %}<span class="badge badge-green">{{ overall_pct }}% Complete</span>{% endif %}
+      </div>
+
+      {% for phase in phases %}
+      {% set ph_idx = loop.index0 %}
+      <div class="phase-card {% if phase.completed %}completed{% elif ph_idx == 0 or (ph_idx > 0 and phases[ph_idx-1].completion_pct >= 50) %}active-phase{% endif %}"
+           id="phase-{{ ph_idx }}">
+        <div class="phase-header" onclick="togglePhase({{ ph_idx }})">
+          <div class="phase-num">{{ loop.index }}</div>
+          <div class="phase-meta">
+            <div class="phase-title">{{ phase.title }}</div>
+            <div class="phase-weeks">📅 Weeks {{ phase.weeks }}</div>
+          </div>
+          <div class="phase-progress-col">
+            <div class="phase-pct-bar">
+              <div class="phase-pct-fill" id="phaseFill-{{ ph_idx }}" style="width:{{ phase.completion_pct }}%;"></div>
+            </div>
+            <div class="phase-pct" id="phasePct-{{ ph_idx }}">{{ phase.completion_pct }}%</div>
+            {% if phase.completed %}
+            <span style="color:#34D399; font-size:1.1rem;">✓</span>
+            {% endif %}
+          </div>
+          <div class="chevron" id="chevron-{{ ph_idx }}">▼</div>
+        </div>
+        <div class="phase-body {% if ph_idx == 0 %}open{% endif %}" id="body-{{ ph_idx }}">
+          <div style="font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:10px;">Topics to Cover</div>
+          <div class="topics-grid">
+            {% for topic in phase.topics %}
+            <div class="topic-item">
+              <div class="topic-bullet">▸</div>
+              <div>{{ topic }}</div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div style="font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:10px;">🛠 Projects</div>
+          {% for proj in phase.projects %}
+          <div class="project-item">
+            <div class="project-icon">🚀</div>
+            <div>{{ proj }}</div>
+          </div>
+          {% endfor %}
+          <!-- Domain-level Resources -->
+          {% if phase.domain_resources %}
+          <div style="font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:14px 0 10px;">
+            🌐 Domain Resources
+          </div>
+          <div style="border-left:3px solid var(--accent); padding-left:12px; margin-bottom:14px;">
+            {% for r in phase.domain_resources %}
+            <div style="font-size:.8rem; margin-bottom:8px;">
+              <a href="{{ r.url }}" target="_blank" style="color:#60A5FA; text-decoration:none;">
+                🔗 {{ r.title }}
+              </a>
+              <div style="color:var(--muted); font-size:.7rem; margin-top:2px;">
+                {{ r.platform }} • {{ r.level }} • {{ "Free" if r.is_free else "Paid" }}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+           
+
+          <!-- Completion slider -->
+          <div class="completion-row">
+            <div class="completion-label">Progress:</div>
+            <input type="range" min="0" max="100" step="10"
+                   value="{{ phase.completion_pct }}"
+                   id="slider-{{ ph_idx }}"
+                   oninput="updateSlider({{ ph_idx }}, this.value)">
+            <div class="completion-pct-display" id="sliderPct-{{ ph_idx }}">{{ phase.completion_pct }}%</div>
+            <button class="btn btn-secondary save-btn"
+                    onclick="savePhaseProgress({{ ph_idx }})">Save</button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Right sidebar -->
+    <div style="display:flex; flex-direction:column; gap:20px; position:sticky; top:20px;">
+      <!-- Overall progress -->
+      <div class="card">
+        <div class="card-title" style="text-align:center; justify-content:center;">📊 Overall Progress</div>
+        <div class="overall-arc">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface2)" stroke-width="10"/>
+            <circle cx="50" cy="50" r="42" fill="none"
+              stroke="var(--accent)" stroke-width="10"
+              stroke-dasharray="{{ (overall_pct / 100 * 263.9)|round(1) }} 263.9"
+              stroke-linecap="round" id="overallArc"/>
+          </svg>
+          <div class="overall-text">
+            <div class="overall-pct-big" id="overallPctDisplay">{{ overall_pct }}%</div>
+            <div style="font-size:.65rem; color:var(--muted);">done</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          {% for phase in phases %}
+          <div style="display:flex; align-items:center; gap:10px; font-size:.82rem;">
+            <div style="width:8px; height:8px; border-radius:50%; background:{% if phase.completed %}#10B981{% elif phase.completion_pct > 0 %}#3B82F6{% else %}var(--border){% endif %}; flex-shrink:0;"></div>
+            <div style="flex:1; color:{% if phase.completed %}#34D399{% elif phase.completion_pct > 0 %}var(--text){% else %}var(--muted){% endif %};">
+              Phase {{ loop.index }}: {{ phase.title.split(':')[0] }}
+            </div>
+            <div style="color:var(--muted);" id="sidebarPct-{{ loop.index0 }}">{{ phase.completion_pct }}%</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Tips -->
+      <div class="card">
+        <div class="card-title">💡 Roadmap Tips</div>
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:.83rem; color:var(--muted);">
+          <div>📌 Focus on one phase at a time. Complete projects before moving on.</div>
+          <div>⏱ Stick to the weekly timeline. Consistency beats intensity.</div>
+          <div>🔁 Retake the assessment after each phase to track improvement.</div>
+          <div>🌐 Build public GitHub projects. Hiring managers look at code.</div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="card">
+        <a href="{{ url_for('main.skill_gap', domain=domain_name) }}" class="btn btn-secondary" style="width:100%; justify-content:center; margin-bottom:8px;">🎯 Skill Gap for {{ domain_name }}</a>
+        <a href="{{ url_for('main.start_assessment') }}" class="btn btn-secondary" style="width:100%; justify-content:center;">📝 Take Assessment</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const roadmapId = {{ roadmap.id if roadmap else 'null' }};
+
+function togglePhase(idx) {
+  const body = document.getElementById(`body-${idx}`);
+  const chevron = document.getElementById(`chevron-${idx}`);
+  body.classList.toggle('open');
+  chevron.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : 'rotate(0)';
+}
+
+function updateSlider(idx, val) {
+  document.getElementById(`sliderPct-${idx}`).textContent = val + '%';
+  document.getElementById(`phaseFill-${idx}`).style.width = val + '%';
+  document.getElementById(`phasePct-${idx}`).textContent = val + '%';
+  document.getElementById(`sidebarPct-${idx}`).textContent = val + '%';
+}
+
+async function savePhaseProgress(idx) {
+  if (!roadmapId) return;
+  const val = parseInt(document.getElementById(`slider-${idx}`).value);
+  try {
+    const res = await fetch('/roadmap/update_phase', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ roadmap_id: roadmapId, phase_index: idx, completion_pct: val })
+    });
+    const data = await res.json();
+    if (data.success) {
+      // Update overall arc
+      const overall = data.overall_pct;
+      document.getElementById('overallPctDisplay').textContent = overall + '%';
+      const circumference = 263.9;
+      document.getElementById('overallArc').setAttribute('stroke-dasharray', `${(overall/100*circumference).toFixed(1)} ${circumference}`);
+      // Mark phase complete if 100
+      const card = document.getElementById(`phase-${idx}`);
+      if (val >= 100) card.classList.add('completed');
+      else card.classList.remove('completed');
+      // Flash save confirmation
+      const btn = document.querySelectorAll('.save-btn')[idx];
+      btn.textContent = '✓ Saved';
+      btn.style.color = '#34D399';
+      setTimeout(() => { btn.textContent = 'Save'; btn.style.color = ''; }, 1500);
+    }
+  } catch(e) { console.error(e); }
+}
+</script>
+{% endblock %}

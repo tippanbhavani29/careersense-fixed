@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Select Assessment Domain — CareerSense AI{% endblock %}
+
+{% block head %}
+<style>
+.domain-hero{
+  background: linear-gradient(135deg, rgba(59,130,246,.1), rgba(139,92,246,.08));
+  border: 1px solid rgba(59,130,246,.2);
+  border-radius: 20px; padding: 40px;
+  text-align: center; margin-bottom: 40px;
+}
+.domain-hero h2{
+  font-family: var(--font-head); font-size: 1.8rem; font-weight: 800; margin-bottom: 12px;
+}
+.domain-hero p{
+  color: var(--muted); font-size: .95rem; line-height: 1.6;
+}
+.domain-grid{
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px; margin-bottom: 40px;
+}
+.domain-card{
+  background: var(--surface); border: 2px solid var(--border);
+  border-radius: var(--radius); padding: 28px;
+  cursor: pointer; transition: all .2s;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.domain-card:hover{
+  border-color: var(--accent); box-shadow: 0 8px 16px rgba(59,130,246,.1);
+  transform: translateY(-2px);
+}
+.domain-card.recommended{
+  border-color: var(--accent); background: rgba(59,130,246,.02);
+}
+.domain-badge{
+  display: inline-block; background: var(--accent);
+  color: white; padding: 4px 10px; border-radius: 20px;
+  font-size: .7rem; font-weight: 700; width: fit-content;
+  text-transform: uppercase;
+}
+.domain-name{
+  font-size: 1.1rem; font-weight: 700; color: var(--text);
+}
+.domain-description{
+  font-size: .85rem; color: var(--muted); line-height: 1.5;
+}
+.domain-icon{
+  font-size: 2.5rem; margin-bottom: 8px;
+}
+.loading-spinner{
+  display: none; width: 20px; height: 20px;
+  border: 3px solid var(--border); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .6s linear infinite;
+}
+@keyframes spin{
+  to{ transform: rotate(360deg); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">📚 Select Assessment Domain</div>
+  <div class="page-subtitle">Choose a domain to start your assessment</div>
+</div>
+
+<div class="content-area">
+  <!-- Hero -->
+  <div class="domain-hero">
+    <h2>What would you like to assess?</h2>
+    <p>Pick a domain that aligns with your career goals. Your recommended domains are marked below based on your skills.</p>
+  </div>
+
+  <!-- Recommended Domains -->
+  {% if recommended_domains %}
+  <div style="margin-bottom: 40px;">
+    <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 16px;">⭐ Recommended for You</h3>
+    <div class="domain-grid">
+      {% for domain in domains %}
+        {% if domain.name in recommended_domains %}
+        <div class="domain-card recommended" onclick="selectDomain('{{ domain.name }}')">
+          <div class="domain-badge">Recommended</div>
+          <div class="domain-icon">
+            {% if domain.name|lower in ['frontend', 'web'] %}🎨
+            {% elif domain.name|lower in ['backend', 'server'] %}⚙️
+            {% elif domain.name|lower in ['data', 'analytics'] %}📊
+            {% elif domain.name|lower in ['cloud', 'devops'] %}☁️
+            {% elif domain.name|lower in ['security'] %}🔒
+            {% elif domain.name|lower in ['ai', 'ml', 'machine'] %}🤖
+            {% else %}💼{% endif %}
+          </div>
+          <div class="domain-name">{{ domain.name }}</div>
+          <div class="domain-description">{{ domain.description or "Assess your knowledge in this domain" }}</div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- All Domains -->
+  <div>
+    <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 16px;">📖 All Available Domains</h3>
+    <div class="domain-grid">
+      {% for domain in domains %}
+        {% if domain.name not in recommended_domains %}
+        <div class="domain-card" onclick="selectDomain('{{ domain.name }}')">
+          <div class="domain-icon">
+            {% if domain.name|lower in ['frontend', 'web'] %}🎨
+            {% elif domain.name|lower in ['backend', 'server'] %}⚙️
+            {% elif domain.name|lower in ['data', 'analytics'] %}📊
+            {% elif domain.name|lower in ['cloud', 'devops'] %}☁️
+            {% elif domain.name|lower in ['security'] %}🔒
+            {% elif domain.name|lower in ['ai', 'ml', 'machine'] %}🤖
+            {% else %}💼{% endif %}
+          </div>
+          <div class="domain-name">{{ domain.name }}</div>
+          <div class="domain-description">{{ domain.description or "Assess your knowledge in this domain" }}</div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Back Button -->
+  <div style="margin-top: 40px; text-align: center;">
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary">← Back to Dashboard</a>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function selectDomain(domainName) {
+  const spinner = document.querySelector('.loading-spinner');
+  try {
+    const response = await fetch('/api/select-domain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domain: domainName })
+    });
+
+    const data = await response.json();
+    if (data.success) {
+      // Redirect to assessment start
+      window.location.href = '{{ url_for("main.start_assessment") }}';
+    } else {
+      alert('Error: ' + (data.error || 'Could not select domain'));
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    alert('An error occurred. Please try again.');
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In — CareerSense AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0A0D14;--surface:#111827;--surface2:#1a2235;--border:#1f2d45;--accent:#3B82F6;--accent2:#8B5CF6;--text:#E2E8F0;--muted:#64748B;}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;}
+    .glow{position:fixed;width:700px;height:700px;background:radial-gradient(circle,rgba(59,130,246,0.07) 0%,transparent 70%);border-radius:50%;top:-200px;left:-200px;pointer-events:none;}
+    .glow2{position:fixed;width:500px;height:500px;background:radial-gradient(circle,rgba(139,92,246,0.05) 0%,transparent 70%);border-radius:50%;bottom:-150px;right:-100px;pointer-events:none;}
+    .container{position:relative;z-index:1;width:100%;max-width:420px;padding:20px;}
+    .brand{text-align:center;margin-bottom:36px;}
+    .brand-icon{width:52px;height:52px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px;}
+    .brand-title{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--text);}
+    .brand-sub{color:var(--muted);font-size:0.9rem;margin-top:4px;}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px;}
+    .card-title{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700;margin-bottom:8px;}
+    .card-sub{color:var(--muted);font-size:0.875rem;margin-bottom:28px;}
+    .form-group{margin-bottom:18px;}
+    label{display:block;font-size:0.85rem;font-weight:500;color:var(--muted);margin-bottom:6px;}
+    input{width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border-color 0.15s;}
+    input:focus{border-color:var(--accent);}
+    input::placeholder{color:var(--muted);}
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.95rem;font-weight:600;transition:all 0.15s;}
+    .btn-primary{background:var(--accent);color:#fff;}
+    .btn-primary:hover{background:#2563EB;}
+    .divider{text-align:center;color:var(--muted);font-size:0.8rem;margin:20px 0;position:relative;}
+    .divider::before,.divider::after{content:'';position:absolute;top:50%;width:40%;height:1px;background:var(--border);}
+    .divider::before{left:0;} .divider::after{right:0;}
+    .link-row{text-align:center;margin-top:20px;font-size:0.875rem;color:var(--muted);}
+    .link-row a{color:var(--accent);text-decoration:none;font-weight:500;}
+    .link-row a:hover{text-decoration:underline;}
+    .flash{padding:10px 14px;border-radius:8px;font-size:0.875rem;margin-bottom:16px;}
+    .flash-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#FCA5A5;}
+    .flash-success{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34D399;}
+  </style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="glow2"></div>
+<div class="container">
+  <div class="brand">
+    <div class="brand-icon">🧠</div>
+    <div class="brand-title">CareerSense AI</div>
+    <div class="brand-sub">Your intelligent career navigator</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Welcome back</div>
+    <div class="card-sub">Sign in to your account to continue</div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{cat}}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="POST">
+      <div class="form-group">
+        <label>Email address</label>
+        <input type="email" name="email" placeholder="you@example.com" required autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="••••••••" required/>
+      </div>
+      <button type="submit" class="btn btn-primary">Sign in →</button>
+    </form>
+    <div class="link-row">Don't have an account? <a href="/register">Create one free</a></div>
+  </div>
+</div>
+</body>
+</html>

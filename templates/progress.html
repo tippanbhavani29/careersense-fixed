@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}Progress — CareerSense AI{% endblock %}
+
+{% block head %}
+<style>
+.progress-stats{ display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+.progress-layout{ display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+.hist-row{
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 16px; border-radius: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.hist-score{
+  font-family: var(--font-head); font-size: 1.3rem; font-weight: 800;
+  min-width: 60px;
+}
+.hist-meta{ flex: 1; }
+.hist-date{ font-size: .82rem; color: var(--muted); }
+.hist-domains{ display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.roadmap-progress-item{
+  padding: 16px; border-radius: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.rp-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.rp-domain{ font-weight: 600; font-size: .9rem; }
+.rp-meta{ font-size: .78rem; color: var(--muted); }
+.milestone-row{ display:flex; align-items:center; gap:8px; font-size:.82rem; margin-top:12px; flex-wrap:wrap; }
+.milestone{ padding:4px 12px; border-radius:20px; font-size:.78rem; }
+.milestone.done{ background:rgba(16,185,129,.12); color:#34D399; border:1px solid rgba(16,185,129,.2); }
+.milestone.pending{ background:var(--surface); color:var(--muted); border:1px solid var(--border); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Progress Tracker</div>
+  <div class="page-subtitle">Track your growth over time</div>
+</div>
+
+<div class="content-area">
+  <!-- Stats row -->
+  <div class="progress-stats">
+    <div class="stat-card">
+      <div class="stat-icon">📝</div>
+      <div class="stat-val">{{ total_assessments }}</div>
+      <div class="stat-lbl">Assessments Taken</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🏆</div>
+      <div class="stat-val">{{ "%.0f"|format(best.overall_score) if best else "—" }}{% if best %}<span style="font-size:1rem;color:var(--muted)">%</span>{% endif %}</div>
+      <div class="stat-lbl">Best Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📊</div>
+      <div class="stat-val">{{ "%.0f"|format(latest.overall_score) if latest else "—" }}{% if latest %}<span style="font-size:1rem;color:var(--muted)">%</span>{% endif %}</div>
+      <div class="stat-lbl">Latest Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🗺️</div>
+      <div class="stat-val">{{ roadmap_progress|length }}</div>
+      <div class="stat-lbl">Active Roadmaps</div>
+    </div>
+  </div>
+
+  <div class="progress-layout">
+    <!-- Left: charts + history -->
+    <div>
+      <!-- Score trend chart -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">📈 Score Trend</div>
+        {% if score_history|length > 1 %}
+          <canvas id="trendChart" height="200"></canvas>
+          {% if score_history|length >= 2 %}
+          {% set first = score_history[0].score %}
+          {% set last_score = score_history[-1].score %}
+          {% set diff = last_score - first %}
+          <div style="margin-top:16px; padding:12px; background:var(--surface2); border-radius:8px; font-size:.875rem;">
+            {% if diff > 0 %}
+            📈 <span style="color:#34D399; font-weight:600;">+{{ "%.1f"|format(diff) }}%</span> improvement since your first assessment. Keep it up!
+            {% elif diff < 0 %}
+            📉 <span style="color:#FCA5A5; font-weight:600;">{{ "%.1f"|format(diff) }}%</span> since first assessment. Review your weak areas and try again.
+            {% else %}
+            ➡ Your score has remained stable. Try focusing on weak skills to break through.
+            {% endif %}
+          </div>
+          {% endif %}
+        {% else %}
+          <div style="text-align:center; padding:40px; color:var(--muted);">
+            <div style="font-size:2rem; margin-bottom:12px;">📊</div>
+            <div>Take 2+ assessments to see your progress trend</div>
+            <a href="{{ url_for('main.start_assessment') }}" class="btn btn-primary btn-sm" style="margin-top:16px; display:inline-flex;">Take Assessment</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Assessment history -->
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">📋 Assessment History</div>
+        {% if score_history %}
+          {% for h in score_history|reverse %}
+          <div class="hist-row">
+            <div class="hist-score" style="color:{% if h.score >= 70 %}#34D399{% elif h.score >= 50 %}#FCD34D{% else %}#FCA5A5{% endif %};">
+              {{ "%.0f"|format(h.score) }}%
+            </div>
+            <div class="hist-meta">
+              <div style="font-size:.88rem; font-weight:500;">{{ h.date }}</div>
+              <div class="hist-domains">
+                {% for d in h.domains %}<span class="badge badge-blue">{{ d }}</span>{% endfor %}
+              </div>
+            </div>
+            <div>
+              {% if h.score >= 80 %}<span class="badge badge-green">Excellent</span>
+              {% elif h.score >= 65 %}<span class="badge badge-blue">Good</span>
+              {% elif h.score >= 50 %}<span class="badge badge-yellow">Fair</span>
+              {% else %}<span class="badge badge-red">Needs Work</span>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center; padding:32px; color:var(--muted); font-size:.875rem;">No assessments yet.</div>
+        {% endif %}
+      </div>
+
+      <!-- Roadmap progress -->
+      <div class="card">
+        <div class="card-title">🗺️ Roadmap Progress</div>
+        {% if roadmap_progress %}
+          {% for rp in roadmap_progress %}
+          <div class="roadmap-progress-item">
+            <div class="rp-header">
+              <div class="rp-domain">{{ rp.domain }}</div>
+              <div style="font-family:var(--font-head); font-size:1.1rem; font-weight:800; color:{% if rp.overall_pct >= 75 %}#34D399{% elif rp.overall_pct >= 40 %}#FCD34D{% else %}#60A5FA{% endif %};">{{ rp.overall_pct }}%</div>
+            </div>
+            <div class="progress-bar" style="height:8px;">
+              <div class="progress-fill" style="width:{{ rp.overall_pct }}%; background: linear-gradient(90deg,var(--accent),var(--accent2));"></div>
+            </div>
+            <div style="font-size:.78rem; color:var(--muted); margin-top:6px;">
+              {{ rp.phases_completed }} of {{ rp.total_phases }} phases completed
+            </div>
+            <div class="milestone-row">
+              {% for i in range(rp.total_phases) %}
+              <span class="milestone {% if i < rp.phases_completed %}done{% else %}pending{% endif %}">
+                Phase {{ i+1 }} {{ '✓' if i < rp.phases_completed else '○' }}
+              </span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center; padding:32px; color:var(--muted); font-size:.875rem;">
+            No roadmaps yet.
+            <a href="{{ url_for('main.roadmap') }}" class="btn btn-primary btn-sm" style="margin-top:12px; display:inline-flex;">Generate Roadmap</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div style="display:flex; flex-direction:column; gap:20px; position:sticky; top:20px;">
+      <!-- Performance breakdown -->
+      {% if score_history %}
+      <div class="card">
+        <div class="card-title">🏅 Performance Summary</div>
+        <canvas id="perfChart" height="200"></canvas>
+        <div style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+          {% set above80 = score_history|selectattr('score','ge',80)|list|length %}
+          {% set above50 = score_history|selectattr('score','ge',50)|list|length %}
+          <div style="display:flex; justify-content:space-between; font-size:.83rem;">
+            <span style="color:#34D399;">Excellent (≥80%)</span><span>{{ above80 }}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:.83rem;">
+            <span style="color:#FCD34D;">Good (50–79%)</span><span>{{ above50 - above80 }}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:.83rem;">
+            <span style="color:#FCA5A5;">Needs Work (<50%)</span><span>{{ score_history|length - above50 }}</span>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Motivational card -->
+      <div class="card" style="background: linear-gradient(135deg, rgba(59,130,246,.1), rgba(139,92,246,.08)); border-color: rgba(59,130,246,.2);">
+        <div style="font-size:1.5rem; margin-bottom:8px;">
+          {% if total_assessments == 0 %}🚀
+          {% elif total_assessments < 3 %}🌱
+          {% elif total_assessments < 7 %}📈
+          {% else %}🏆{% endif %}
+        </div>
+        <div style="font-family:var(--font-head); font-weight:700; font-size:.95rem; margin-bottom:6px;">
+          {% if total_assessments == 0 %}Ready to start your journey?
+          {% elif total_assessments < 3 %}Just getting started!
+          {% elif total_assessments < 7 %}Building momentum!
+          {% else %}Consistent learner!{% endif %}
+        </div>
+        <div style="font-size:.82rem; color:var(--muted); line-height:1.5;">
+          {% if total_assessments == 0 %}Take your first assessment to benchmark your current knowledge level.
+          {% elif total_assessments < 3 %}You've taken {{ total_assessments }} assessment{{ 's' if total_assessments > 1 }}. Keep going to see your trend line.
+          {% elif total_assessments < 7 %}{{ total_assessments }} assessments down. You're developing a clear improvement pattern.
+          {% else %}{{ total_assessments }} assessments! You're a dedicated learner. Check your trend for insights.{% endif %}
+        </div>
+      </div>
+
+      <a href="{{ url_for('main.start_assessment') }}" class="btn btn-primary" style="justify-content:center;">
+        📝 Take New Assessment
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const scoreHistory = {{ score_history | tojson }};
+
+if (scoreHistory.length > 1) {
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: scoreHistory.map(s => s.date),
+      datasets: [{
+        label: 'Score',
+        data: scoreHistory.map(s => s.score),
+        borderColor: '#3B82F6',
+        backgroundColor: 'rgba(59,130,246,0.1)',
+        fill: true, tension: 0.4,
+        pointBackgroundColor: scoreHistory.map(s =>
+          s.score >= 70 ? '#10B981' : s.score >= 50 ? '#F59E0B' : '#EF4444'),
+        pointRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: false, min: 0, max: 100,
+             ticks: { callback: v => v+'%' }, grid: { color: '#1f2d45' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+if (scoreHistory.length > 0) {
+  const above80 = scoreHistory.filter(s=>s.score>=80).length;
+  const above50 = scoreHistory.filter(s=>s.score>=50).length;
+  const below50 = scoreHistory.length - above50;
+  const ctx2 = document.getElementById('perfChart');
+  if (ctx2) {
+    new Chart(ctx2.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Excellent (≥80%)', 'Good (50–79%)', 'Needs Work (<50%)'],
+        datasets: [{
+          data: [above80, above50 - above80, below50],
+          backgroundColor: ['rgba(16,185,129,.7)', 'rgba(245,158,11,.7)', 'rgba(239,68,68,.7)'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        cutout: '60%',
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+}
+</script>
+{% endblock %}

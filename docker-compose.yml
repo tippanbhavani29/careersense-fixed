@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  careersense:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: careersense_ai
+    ports:
+      - "5000:5000"
+    environment:
+      SECRET_KEY: "careersense-super-secret-key-2024"
+      DATABASE_URL: "sqlite:////data/careersense.db"
+      FLASK_ENV: "production"
+    volumes:
+      # Persist database and trained ML model between restarts
+      - careersense_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+volumes:
+  careersense_data:
+    driver: local

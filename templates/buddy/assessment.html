@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Assessment — {{ domain }} · CareerSense AI{% endblock %}
+
+{% block head %}
+<style>
+.assessment-layout{ display:grid; grid-template-columns:1fr 280px; gap:24px; align-items:start; }
+.progress-header{
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px 24px; margin-bottom:24px;
+  display:flex; align-items:center; gap:20px;
+}
+.timer-display{
+  font-family:var(--font-head); font-size:1.4rem; font-weight:800;
+  color:var(--accent); min-width:60px;
+}
+.progress-info{ flex:1; }
+.progress-text{ font-size:.85rem; color:var(--muted); margin-bottom:6px; }
+.q-card{
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:28px; margin-bottom:16px;
+  transition: border-color .2s;
+}
+.q-card.answered{ border-color: rgba(16,185,129,.3); }
+.q-number{ font-size:.75rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.q-text{ font-size:1rem; line-height:1.6; margin-bottom:20px; font-weight:500; }
+.options{ display:flex; flex-direction:column; gap:10px; }
+.option-label{
+  display:flex; align-items:center; gap:14px;
+  padding:13px 16px; border-radius:8px;
+  border:1px solid var(--border); cursor:pointer;
+  transition:all .15s; background:var(--surface2);
+}
+.option-label:hover{ border-color:var(--accent); }
+.option-label input[type=radio]{ display:none; }
+.option-label.selected{ background:rgba(59,130,246,.12); border-color:rgba(59,130,246,.5); }
+.option-key{
+  width:28px; height:28px; border-radius:50%;
+  background:var(--border); display:flex; align-items:center; justify-content:center;
+  font-size:.78rem; font-weight:700; flex-shrink:0;
+  transition:all .15s;
+}
+.option-label.selected .option-key{ background:var(--accent); color:#fff; }
+.option-text{ font-size:.9rem; line-height:1.4; }
+.difficulty-dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+.easy{ background:#34D399; }
+.medium{ background:#FCD34D; }
+.hard{ background:#F87171; }
+/* Sidebar */
+.sidebar-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-bottom:16px; }
+.q-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:12px; }
+.q-dot{
+  width:32px; height:32px; border-radius:6px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:.75rem; font-weight:700; cursor:pointer;
+  background:var(--surface2); color:var(--muted);
+  border:1px solid var(--border); transition:all .15s;
+}
+.q-dot.answered{ background:rgba(59,130,246,.15); color:#60A5FA; border-color:rgba(59,130,246,.3); }
+.q-dot.current{ border-color:var(--accent); color:var(--accent); }
+.submit-section{ position:sticky; bottom:20px; }
+@media(max-width:900px){
+  .assessment-layout{ grid-template-columns:1fr; }
+  .submit-section{ position:static; margin-top:20px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Knowledge Assessment</div>
+  <div class="page-subtitle">{{ domain }}</div>
+</div>
+
+<div class="content-area">
+  <!-- Progress header -->
+  <div class="progress-header">
+    <div>
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:2px;">TIME ELAPSED</div>
+      <div class="timer-display" id="timer">00:00</div>
+    </div>
+    <div class="progress-info">
+      <div class="progress-text"><span id="answeredCount">0</span> of {{ questions|length }} answered</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%; background: linear-gradient(90deg,var(--accent),var(--accent2));"></div>
+      </div>
+    </div>
+    <div>
+      <span class="badge badge-blue">{{ questions|length }} questions</span>
+    </div>
+  </div>
+
+  <form method="POST" id="assessmentForm" action="{{ url_for('buddy.submit_assessment', session_id=session_id) }}">
+    <div class="assessment-layout">
+      <!-- Questions -->
+      <div id="questionsCol">
+        {% for q in questions %}
+        <div class="q-card" id="qcard-{{ loop.index }}" data-qnum="{{ loop.index }}">
+          <div class="q-number">
+            <span class="difficulty-dot {{ q.difficulty }}"></span>
+            Question {{ loop.index }} · {{ q.difficulty|capitalize }}
+          </div>
+          <div class="q-text">{{ q.text }}</div>
+          <div class="options">
+            {% for opt, label in [('a', q.option_a), ('b', q.option_b), ('c', q.option_c), ('d', q.option_d)] %}
+            {% if label %}
+            <label class="option-label" for="q{{ q.id }}_{{ opt }}" onclick="selectOption(this, '{{ loop.index0 + 1 }}')">
+              <input type="radio" name="q_{{ q.id }}" id="q{{ q.id }}_{{ opt }}" value="{{ opt }}" onchange="markAnswered({{ loop.index }})">
+              <div class="option-key">{{ opt|upper }}</div>
+              <div class="option-text">{{ label }}</div>
+            </label>
+            {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+
+        <!-- Submit -->
+        <div class="card" style="text-align:center; padding:32px;">
+          <div style="font-size:.9rem; color:var(--muted); margin-bottom:20px;">
+            Answer all questions to get the most accurate results. Unanswered questions are marked incorrect.
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" onclick="return confirmSubmit()">
+            Submit Assessment →
+          </button>
+          <div id="submitWarning" style="color:var(--warn); font-size:.82rem; margin-top:10px; display:none;">
+            ⚠ You have <span id="unansweredCount"></span> unanswered questions. Submit anyway?
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div>
+        <div class="sidebar-card">
+          <div style="font-size:.85rem; font-weight:600; margin-bottom:4px;">Question Navigator</div>
+          <div style="font-size:.78rem; color:var(--muted); margin-bottom:8px;">Click to jump to a question</div>
+          <div class="q-grid" id="qGrid">
+            {% for q in questions %}
+            <div class="q-dot" id="dot-{{ loop.index }}" onclick="scrollToQ({{ loop.index }})">{{ loop.index }}</div>
+            {% endfor %}
+          </div>
+          <div style="margin-top:12px; display:flex; gap:12px; font-size:.75rem; color:var(--muted);">
+            <span>⬜ Not answered</span>
+            <span style="color:#60A5FA;">🟦 Answered</span>
+          </div>
+        </div>
+
+        <div class="sidebar-card">
+          <div style="font-size:.85rem; font-weight:600; margin-bottom:12px;">Difficulty Breakdown</div>
+          {% set easy_count = questions|selectattr('difficulty','eq','easy')|list|length %}
+          {% set medium_count = questions|selectattr('difficulty','eq','medium')|list|length %}
+          {% set hard_count = questions|selectattr('difficulty','eq','hard')|list|length %}
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:10px; font-size:.85rem;">
+              <span class="difficulty-dot easy"></span> Easy &nbsp;<span style="color:var(--muted);">{{ easy_count }}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; font-size:.85rem;">
+              <span class="difficulty-dot medium"></span> Medium &nbsp;<span style="color:var(--muted);">{{ medium_count }}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; font-size:.85rem;">
+              <span class="difficulty-dot hard"></span> Hard &nbsp;<span style="color:var(--muted);">{{ hard_count }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-card submit-section">
+          <div style="font-size:.85rem; color:var(--muted); text-align:center; margin-bottom:12px;">
+            <span id="sidebarAnswered">0</span>/{{ questions|length }} answered
+          </div>
+          <button type="submit" form="assessmentForm" class="btn btn-success" style="width:100%;justify-content:center;" onclick="return confirmSubmit()">
+            ✓ Submit
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const totalQuestions = {{ questions|length }};
+let answered = new Set();
+let startTime = Date.now();
+let submitConfirmed = false;
+
+// Timer
+setInterval(() => {
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = Math.floor(elapsed / 60).toString().padStart(2,'0');
+  const s = (elapsed % 60).toString().padStart(2,'0');
+  document.getElementById('timer').textContent = `${m}:${s}`;
+}, 1000);
+
+function markAnswered(qNum) {
+  answered.add(qNum);
+  document.getElementById(`dot-${qNum}`).classList.add('answered');
+  document.getElementById(`qcard-${qNum}`).classList.add('answered');
+  updateProgress();
+}
+
+function updateProgress() {
+  const count = answered.size;
+  document.getElementById('answeredCount').textContent = count;
+  document.getElementById('sidebarAnswered').textContent = count;
+  document.getElementById('progressFill').style.width = `${(count/totalQuestions)*100}%`;
+}
+
+function scrollToQ(num) {
+  document.getElementById(`qcard-${num}`).scrollIntoView({ behavior:'smooth', block:'center' });
+  document.querySelectorAll('.q-dot').forEach(d => d.classList.remove('current'));
+  document.getElementById(`dot-${num}`).classList.add('current');
+}
+
+function selectOption(label, qNum) {
+  const parent = label.closest('.q-card');
+  parent.querySelectorAll('.option-label').forEach(l => l.classList.remove('selected'));
+  label.classList.add('selected');
+}
+
+function confirmSubmit() {
+  if (submitConfirmed) return true;
+  const unanswered = totalQuestions - answered.size;
+  if (unanswered > 0) {
+    const warn = document.getElementById('submitWarning');
+    document.getElementById('unansweredCount').textContent = unanswered;
+    warn.style.display = 'block';
+    if (!confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) return false;
+  }
+  submitConfirmed = true;
+  return true;
+}
+
+// Intersection observer for current question tracking
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const num = e.target.dataset.qnum;
+      document.querySelectorAll('.q-dot').forEach(d => d.classList.remove('current'));
+      const dot = document.getElementById(`dot-${num}`);
+      if (dot) dot.classList.add('current');
+    }
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.q-card').forEach(card => observer.observe(card));
+</script>
+{% endblock %}

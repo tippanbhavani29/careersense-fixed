@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CareerSense AI — Your Intelligent Career Navigator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0D14; --surface: #111827; --surface2: #1a2235;
+      --border: #1f2d45; --accent: #3B82F6; --accent2: #8B5CF6;
+      --accent3: #10B981; --text: #E2E8F0; --muted: #64748B;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
+    .noise { position: fixed; inset: 0; opacity: 0.025; pointer-events: none; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    .glow {
+      position: fixed; width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%);
+      border-radius: 50%; top: -200px; left: -200px; pointer-events: none; z-index: 0;
+    }
+    .glow2 {
+      position: fixed; width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(139,92,246,0.06) 0%, transparent 70%);
+      border-radius: 50%; bottom: -150px; right: -100px; pointer-events: none; z-index: 0;
+    }
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      padding: 20px 60px;
+      display: flex; justify-content: space-between; align-items: center;
+      backdrop-filter: blur(20px);
+      background: rgba(10,13,20,0.8);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .brand {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem; font-weight: 800;
+      display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text);
+    }
+    .brand-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .nav-actions { display: flex; gap: 12px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; text-decoration: none; cursor: pointer; border: none; transition: all 0.15s; }
+    .btn-ghost { color: var(--muted); }
+    .btn-ghost:hover { color: var(--text); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #2563EB; }
+    .btn-outline { border: 1px solid var(--border); color: var(--text); background: transparent; }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    /* Hero */
+    .hero {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 40px 80px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px;
+      border: 1px solid rgba(59,130,246,0.3);
+      border-radius: 20px;
+      background: rgba(59,130,246,0.08);
+      color: #60A5FA;
+      font-size: 0.8rem; font-weight: 600;
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s ease;
+    }
+    .hero-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 800;
+      line-height: 1.05;
+      max-width: 800px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+    .grad-text {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      font-size: 1.15rem; color: var(--muted); max-width: 600px;
+      margin: 24px auto 40px; line-height: 1.7;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+    .hero-ctas { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; animation: fadeUp 0.6s 0.3s ease both; }
+    .btn-lg { padding: 14px 32px; font-size: 1rem; }
+    /* Features grid */
+    .features {
+      position: relative; z-index: 1;
+      padding: 80px 60px;
+      max-width: 1200px; margin: 0 auto;
+    }
+    .section-title { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; text-align: center; margin-bottom: 12px; }
+    .section-sub { text-align: center; color: var(--muted); margin-bottom: 48px; }
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      transition: all 0.2s;
+    }
+    .feature-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .feature-icon { font-size: 2rem; margin-bottom: 16px; }
+    .feature-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    .feature-desc { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+    /* Domains strip */
+    .domains { padding: 40px 60px; position: relative; z-index: 1; overflow: hidden; }
+    .domains-inner { display: flex; gap: 16px; animation: scroll 20s linear infinite; white-space: nowrap; }
+    .domain-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 20px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--surface);
+      font-size: 0.85rem; font-weight: 500; color: var(--muted);
+      flex-shrink: 0;
+    }
+    @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    /* Footer */
+    footer { position: relative; z-index: 1; text-align: center; padding: 40px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
+    @media (max-width: 768px) {
+      nav { padding: 16px 20px; }
+      .features { padding: 60px 20px; }
+      .features-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="glow"></div>
+<div class="glow2"></div>
+
+<nav>
+  <a href="/" class="brand">
+    <div class="brand-icon">🧠</div>
+    CareerSense AI
+  </a>
+  <div class="nav-actions">
+    <a href="/login" class="btn btn-ghost">Sign in</a>
+    <a href="/register" class="btn btn-primary">Get Started →</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge">✦ AI-Powered Career Intelligence</div>
+  <h1 class="hero-title">
+    Know exactly where<br>
+    your career <span class="grad-text">should go next</span>
+  </h1>
+  <p class="hero-sub">
+    Enter your skills. CareerSense predicts your best-fit domains using Machine Learning, 
+    assesses your knowledge, maps your gaps, and builds a personalized learning roadmap.
+  </p>
+  <div class="hero-ctas">
+    <a href="/register" class="btn btn-primary btn-lg">Start for free →</a>
+    <a href="/login" class="btn btn-outline btn-lg">Sign in</a>
+  </div>
+</section>
+
+<!-- Scrolling domains -->
+<div class="domains">
+  <div class="domains-inner">
+    {% for d in ["Data Science","ML Engineering","AI / Deep Learning","NLP","Computer Vision","Backend Dev","Frontend Dev","Full Stack","DevOps","Cloud Engineering","Cybersecurity","Mobile Dev","Software Engineering","QA / Testing","Analytics Engineering","Product Engineering","Data Science","ML Engineering","AI / Deep Learning","NLP","Computer Vision","Backend Dev","Frontend Dev","Full Stack","DevOps","Cloud Engineering","Cybersecurity","Mobile Dev"] %}
+    <span class="domain-chip">{{ d }}</span>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Features -->
+<section class="features">
+  <h2 class="section-title">Everything you need to navigate your career</h2>
+  <p class="section-sub">A complete platform from skill input to job-ready.</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <div class="feature-title">ML-Powered Domain Prediction</div>
+      <div class="feature-desc">Random Forest classifier combined with data-driven scoring gives you reliable, multi-domain career recommendations with confidence scores.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Adaptive Assessment Engine</div>
+      <div class="feature-desc">Dynamic quizzes tailored to your skill profile — balanced across easy, medium, and hard questions. No repeated questions across sessions.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <div class="feature-title">Precise Skill Gap Analysis</div>
+      <div class="feature-desc">Compare your current skills against any domain's requirements. Identify exactly what to learn next, prioritized by impact.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🗺️</div>
+      <div class="feature-title">Personalized Roadmaps</div>
+      <div class="feature-desc">Get a structured, phased learning plan with weekly topics, real project ideas, and your missing skills injected at the right phase.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📈</div>
+      <div class="feature-title">Progress Tracking</div>
+      <div class="feature-desc">Track your assessment scores over time, monitor roadmap completion, and visualize your improvement trend across all domains.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <div class="feature-title">17 Career Domains</div>
+      <div class="feature-desc">From Data Science and DevOps to Cybersecurity and Mobile Development — comprehensive coverage of modern tech roles.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Built with Flask · Scikit-learn · SQLite &nbsp;|&nbsp; CareerSense AI &copy; 2024
+</footer>
+</body>
+</html>

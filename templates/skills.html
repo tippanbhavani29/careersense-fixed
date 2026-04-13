@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}My Skills — CareerSense AI{% endblock %}
+
+{% block head %}
+<style>
+.skills-layout{ display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+.input-area{ display:flex; flex-direction:column; gap:20px; }
+textarea{
+  width:100%; min-height:120px; padding:14px;
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:8px; color:var(--text); font-family:var(--font-body);
+  font-size:0.9rem; resize:vertical; outline:none; transition: border-color .15s;
+}
+textarea:focus{ border-color: var(--accent); }
+textarea::placeholder{ color:var(--muted); }
+.tag-grid{ display:flex; flex-wrap:wrap; gap:8px; }
+.cat-section{ margin-bottom:20px; }
+.cat-label{ font-size:0.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+.clickable-skill{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:5px 14px; border-radius:20px; font-size:0.8rem; font-weight:500;
+  cursor:pointer; transition:all .15s;
+  background:var(--surface2); color:var(--muted);
+  border:1px solid var(--border);
+  user-select:none;
+}
+.clickable-skill:hover{ border-color:var(--accent); color:var(--accent); }
+.clickable-skill.selected{ background:rgba(59,130,246,.15); color:#60A5FA; border-color:rgba(59,130,246,.4); }
+.selected-display{ min-height:60px; display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start; }
+.selected-tag{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:5px 12px; border-radius:20px; font-size:0.82rem; font-weight:500;
+  background:rgba(59,130,246,.15); color:#60A5FA; border:1px solid rgba(59,130,246,.3);
+}
+.remove-tag{ cursor:pointer; opacity:.6; font-size:1rem; line-height:1; }
+.remove-tag:hover{ opacity:1; }
+.skill-count-badge{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:22px; height:22px; border-radius:50%;
+  background:var(--accent); color:#fff; font-size:.7rem; font-weight:700;
+}
+.tips-list{ display:flex; flex-direction:column; gap:10px; }
+.tip{ display:flex; gap:10px; font-size:0.85rem; }
+.tip-icon{ flex-shrink:0; font-size:1rem; }
+.tip-text{ color:var(--muted); line-height:1.5; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">My Skills</div>
+  <div class="page-subtitle">Add your skills to receive personalized career domain recommendations</div>
+</div>
+<div class="content-area">
+  <div class="skills-layout">
+    <!-- Left: input + browser -->
+    <div class="input-area">
+      <!-- Text input -->
+      <div class="card">
+        <div class="card-title">✏️ Type Your Skills</div>
+        <form method="POST" id="skillsForm">
+          <textarea name="skills_input" id="skillsInput" placeholder="e.g. Python, Machine Learning, SQL, Docker, React&#10;One skill per line or comma-separated"></textarea>
+          <div style="display:flex; gap:12px; margin-top:14px; align-items:center;">
+            <button type="submit" class="btn btn-primary">Save & Analyze →</button>
+            <span id="inputCount" style="font-size:.82rem; color:var(--muted);"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Skill browser by category -->
+      <div class="card">
+        <div class="card-title">🧩 Browse Skills by Category <span id="selectedCount" class="skill-count-badge">0</span></div>
+        <div style="font-size:.82rem; color:var(--muted); margin-bottom:16px;">Click skills to add them. They'll appear in the text box above.</div>
+
+        {% for cat, skill_list in categories.items() %}
+        <div class="cat-section">
+          <div class="cat-label">{{ cat }}</div>
+          <div class="tag-grid">
+            {% for skill in skill_list %}
+            <span class="clickable-skill {% if skill in user_skill_names %}selected{% endif %}"
+                  data-skill="{{ skill }}"
+                  onclick="toggleSkill(this, '{{ skill }}')">
+              {% if skill in user_skill_names %}✓ {% endif %}{{ skill }}
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+
+        <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+          <button onclick="applyBrowserSkills()" class="btn btn-primary">Apply Selected Skills →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: guidance -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <!-- Currently saved -->
+      <div class="card">
+        <div class="card-title">✅ Currently Saved Skills</div>
+        <div class="selected-display" id="savedSkillsDisplay">
+          {% if user_skill_names %}
+            {% for s in user_skill_names %}
+            <span class="selected-tag">{{ s }}</span>
+            {% endfor %}
+          {% else %}
+            <span style="color:var(--muted); font-size:.85rem;">No skills saved yet</span>
+          {% endif %}
+        </div>
+        {% if user_skill_names %}
+        <div style="margin-top:12px; font-size:.8rem; color:var(--muted);">
+          {{ user_skill_names|length }} skill{{ 's' if user_skill_names|length != 1 }} saved
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Tips -->
+      <div class="card">
+        <div class="card-title">💡 Tips for Better Recommendations</div>
+        <div class="tips-list">
+          <div class="tip"><div class="tip-icon">🎯</div><div class="tip-text">Add 8–15 skills for best accuracy. More skills = more precise domain matching.</div></div>
+          <div class="tip"><div class="tip-icon">🔤</div><div class="tip-text">Common aliases work: "ML" → Machine Learning, "js" → JavaScript, "k8s" → Kubernetes.</div></div>
+          <div class="tip"><div class="tip-icon">📊</div><div class="tip-text">Include both your programming languages AND frameworks (e.g. Python + Pandas + Scikit-learn).</div></div>
+          <div class="tip"><div class="tip-icon">⚡</div><div class="tip-text">After saving, visit Dashboard to see your AI-powered domain recommendations.</div></div>
+        </div>
+      </div>
+
+      <!-- Popular skill sets -->
+      <div class="card">
+        <div class="card-title">🚀 Quick Skill Presets</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button onclick="applyPreset('Data Science')" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">📊 Data Scientist</button>
+          <button onclick="applyPreset('ML Engineer')" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">🤖 ML Engineer</button>
+          <button onclick="applyPreset('Backend')" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">⚙️ Backend Developer</button>
+          <button onclick="applyPreset('Frontend')" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">🎨 Frontend Developer</button>
+          <button onclick="applyPreset('DevOps')" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">🔧 DevOps Engineer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PRESETS = {
+  'Data Science': 'Python, Statistics, Machine Learning, Pandas, NumPy, Data Visualization, SQL, Scikit-learn, Feature Engineering, Model Evaluation',
+  'ML Engineer': 'Python, Machine Learning, MLOps, Docker, REST APIs, Scikit-learn, Feature Engineering, Model Evaluation, AWS, Kubernetes',
+  'Backend': 'Python, REST APIs, SQL, NoSQL, Django, Flask, System Design, Docker, Microservices, Git',
+  'Frontend': 'JavaScript, TypeScript, HTML/CSS, React, REST APIs, Performance Optimization, Git',
+  'DevOps': 'Docker, Kubernetes, CI/CD, Linux, Terraform, Monitoring, AWS, Git',
+};
+
+const textarea = document.getElementById('skillsInput');
+const inputCount = document.getElementById('inputCount');
+const selectedCount = document.getElementById('selectedCount');
+
+// Init selected from existing
+let browserSelected = new Set();
+document.querySelectorAll('.clickable-skill.selected').forEach(el => {
+  browserSelected.add(el.dataset.skill);
+});
+updateSelectedCount();
+
+function toggleSkill(el, skill) {
+  if (browserSelected.has(skill)) {
+    browserSelected.delete(skill);
+    el.classList.remove('selected');
+    el.innerHTML = skill;
+  } else {
+    browserSelected.add(skill);
+    el.classList.add('selected');
+    el.innerHTML = '✓ ' + skill;
+  }
+  updateSelectedCount();
+}
+
+function updateSelectedCount() {
+  selectedCount.textContent = browserSelected.size;
+}
+
+function applyBrowserSkills() {
+  textarea.value = Array.from(browserSelected).join(', ');
+  updateInputCount();
+  textarea.scrollIntoView({ behavior: 'smooth' });
+}
+
+function applyPreset(name) {
+  textarea.value = PRESETS[name] || '';
+  updateInputCount();
+  // Also visually select
+  const presetSkills = new Set(PRESETS[name].split(', ').map(s => s.trim()));
+  document.querySelectorAll('.clickable-skill').forEach(el => {
+    if (presetSkills.has(el.dataset.skill)) {
+      el.classList.add('selected');
+      el.innerHTML = '✓ ' + el.dataset.skill;
+      browserSelected.add(el.dataset.skill);
+    }
+  });
+  updateSelectedCount();
+  textarea.scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateInputCount() {
+  const skills = textarea.value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+  inputCount.textContent = skills.length > 0 ? `${skills.length} skill${skills.length !== 1 ? 's' : ''} entered` : '';
+}
+
+textarea.addEventListener('input', updateInputCount);
+updateInputCount();
+</script>
+{% endblock %}
